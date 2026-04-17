@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>テニス組み分け</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; background: #f5f5f7; min-height: 100vh; }
+.wrap { max-width: 480px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+.title { font-size: 22px; font-weight: 600; color: #1c1c1e; margin-bottom: 1.5rem; }
+.tabs { display: flex; border: 1px solid #d1d1d6; border-radius: 10px; overflow: hidden; margin-bottom: 1.5rem; background: white; }
+.tab { flex: 1; padding: 10px; font-size: 14px; cursor: pointer; background: white; border: none; color: #8e8e93; font-family: inherit; }
+.tab.active { background: #EEEDFE; color: #534AB7; font-weight: 600; }
+.section { display: none; }
+.section.visible { display: block; }
+.input-row { display: flex; gap: 8px; margin-bottom: 4px; align-items: center; }
+input[type=text] { flex: 1; padding: 10px 12px; border: 1px solid #d1d1d6; border-radius: 10px; font-size: 16px; font-family: inherit; background: white; color: #1c1c1e; outline: none; -webkit-appearance: none; }
+input[type=text]:focus { border-color: #534AB7; }
+input[type=number] { width: 64px; padding: 10px 8px; border: 1px solid #d1d1d6; border-radius: 10px; font-size: 14px; font-family: inherit; background: white; color: #1c1c1e; outline: none; -webkit-appearance: none; text-align: center; }
+input[type=number]:focus { border-color: #534AB7; }
+select { padding: 10px 8px; border: 1px solid #d1d1d6; border-radius: 10px; font-size: 14px; font-family: inherit; background: white; color: #1c1c1e; width: 80px; outline: none; -webkit-appearance: none; text-align: center; }
+.add-btn { width: 44px; height: 44px; border-radius: 10px; border: 1px solid #d1d1d6; background: white; font-size: 22px; cursor: pointer; color: #534AB7; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.hint { font-size: 12px; color: #aeaeb2; margin-bottom: 12px; }
+.count-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.count-info { font-size: 13px; color: #8e8e93; }
+.select-all-btn { font-size: 13px; font-weight: 600; color: #534AB7; background: none; border: none; cursor: pointer; font-family: inherit; padding: 4px 0; -webkit-tap-highlight-color: transparent; }
+.select-all-btn:active { opacity: 0.6; }
+.player-tag { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: white; border-radius: 10px; margin-bottom: 8px; font-size: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.player-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
+.badge-上級 { background: #EEEDFE; color: #3C3489; }
+.badge-中級 { background: #E1F5EE; color: #085041; }
+.badge-初級 { background: #FAEEDA; color: #633806; }
+.score-badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; background: #f2f2f7; color: #636366; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1.5px solid #d1d1d6; }
+.avatar-placeholder { width: 36px; height: 36px; border-radius: 50%; background: #e5e5ea; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; color: #aeaeb2; }
+.photo-upload-label { font-size: 12px; font-weight: 600; color: #534AB7; background: #EEEDFE; border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+.tag-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.edit-btn { font-size: 13px; color: #534AB7; background: none; border: none; cursor: pointer; font-family: inherit; padding: 2px 4px; }
+.remove-btn { background: none; border: none; cursor: pointer; color: #c7c7cc; font-size: 20px; padding: 0 2px; line-height: 1; }
+.edit-row { display: none; gap: 8px; align-items: center; padding: 10px 14px; background: #f9f9fb; border-radius: 0 0 10px 10px; margin-top: -8px; margin-bottom: 8px; }
+.edit-row.open { display: flex; }
+.edit-row input[type=text] { flex: 1; font-size: 14px; padding: 8px 10px; }
+.edit-row select { font-size: 13px; padding: 8px 6px; width: 76px; }
+.edit-row input[type=number] { width: 60px; font-size: 13px; padding: 8px 6px; }
+.save-btn { padding: 8px 14px; font-size: 13px; font-weight: 600; background: #534AB7; color: white; border: none; border-radius: 8px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.check-circle { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #d1d1d6; background: white; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; color: transparent; }
+.check-circle.checked { background: #534AB7; border-color: #534AB7; color: white; }
+.section-label { font-size: 13px; font-weight: 500; color: #8e8e93; margin-bottom: 8px; }
+.court-toggle { display: flex; gap: 8px; margin-bottom: 1rem; }
+.toggle-btn { flex: 1; padding: 10px; font-size: 14px; cursor: pointer; background: white; border: 1px solid #d1d1d6; border-radius: 10px; color: #8e8e93; font-family: inherit; }
+.toggle-btn.active { border-color: #534AB7; color: #534AB7; background: #EEEDFE; font-weight: 600; }
+.mode-toggle { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+.mode-btn { flex: 1; padding: 12px 8px; font-size: 14px; font-weight: 600; cursor: pointer; background: white; border: 1.5px solid #d1d1d6; border-radius: 12px; color: #8e8e93; font-family: inherit; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+.mode-btn .mode-sub { font-size: 11px; font-weight: 400; color: #aeaeb2; display: block; margin-top: 2px; }
+.mode-btn.active.random { border-color: #D85A30; color: #D85A30; background: #FAECE7; }
+.mode-btn.active.random .mode-sub { color: #D85A30; opacity: 0.7; }
+.mode-btn.active.balance { border-color: #534AB7; color: #534AB7; background: #EEEDFE; }
+.mode-btn.active.balance .mode-sub { color: #534AB7; opacity: 0.7; }
+.action-btn { width: 100%; padding: 13px; font-size: 16px; font-weight: 600; cursor: pointer; background: white; border: 1px solid #d1d1d6; border-radius: 12px; color: #1c1c1e; margin-bottom: 10px; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.action-btn:active { opacity: 0.7; }
+.action-btn.primary { background: #534AB7; border-color: #534AB7; color: white; }
+.action-btn.primary:active { background: #3C3489; }
+.action-btn.primary.random-mode { background: #D85A30; border-color: #D85A30; }
+.action-btn.primary.random-mode:active { background: #993C1D; }
+.results { margin-top: 1.5rem; }
+.round-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.round-label { font-size: 16px; font-weight: 600; color: #1c1c1e; }
+.mode-label { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
+.mode-label.random { background: #FAECE7; color: #993C1D; }
+.mode-label.balance { background: #EEEDFE; color: #3C3489; }
+.next-btn { display: flex; align-items: center; gap: 6px; padding: 10px 18px; font-size: 15px; font-weight: 600; cursor: pointer; background: #534AB7; border: none; border-radius: 12px; color: white; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.next-btn:active { background: #3C3489; transform: scale(0.97); }
+.next-btn.random-mode { background: #D85A30; }
+.next-btn.random-mode:active { background: #993C1D; }
+.court-card { background: white; border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.court-title { font-size: 12px; font-weight: 600; color: #8e8e93; margin-bottom: 12px; }
+.teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-bottom: 12px; }
+.team { display: flex; flex-direction: column; gap: 8px; }
+.team-player { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #1c1c1e; }
+.vs { font-size: 13px; font-weight: 600; color: #c7c7cc; text-align: center; }
+.wait-card { background: #f5f5f7; border-radius: 10px; padding: 11px 14px; margin-bottom: 10px; font-size: 14px; color: #8e8e93; }
+.empty { font-size: 14px; color: #8e8e93; text-align: center; padding: 2rem 0; }
+.result-btns { display: flex; gap: 8px; }
+.result-btn { flex: 1; padding: 9px; font-size: 13px; font-weight: 600; border-radius: 9px; border: 1.5px solid #d1d1d6; background: white; cursor: pointer; font-family: inherit; color: #636366; -webkit-tap-highlight-color: transparent; }
+.result-btn:active { transform: scale(0.97); }
+.result-btn.win  { border-color: #534AB7; background: #534AB7; color: white; }
+.result-btn.lose { border-color: #d1d1d6; background: #f5f5f7; color: #aeaeb2; }
+.delta-row { margin-top: 8px; font-size: 12px; color: #8e8e93; line-height: 1.6; }
+.delta-plus  { color: #0F6E56; font-weight: 600; }
+.delta-minus { color: #993C1D; font-weight: 600; }
+
+/* === VS Animation Overlay === */
+#vsOverlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: #07071a;
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  overflow: hidden; cursor: pointer;
+}
+.vs-rays {
+  position: absolute; width: 200%; height: 200%; top: -50%; left: -50%;
+  background: repeating-conic-gradient(rgba(255,255,255,0.018) 0deg 2.5deg, transparent 2.5deg 5deg);
+  animation: vsRaysSpin 40s linear infinite;
+  pointer-events: none;
+}
+.vs-split-left  { position: absolute; left: 0; top: 0; width: 50%; height: 100%; background: linear-gradient(to right, rgba(30,60,200,0.2), transparent); pointer-events: none; }
+.vs-split-right { position: absolute; right: 0; top: 0; width: 50%; height: 100%; background: linear-gradient(to left, rgba(200,30,30,0.2), transparent); pointer-events: none; }
+.vs-flash { position: absolute; inset: 0; background: white; opacity: 0; pointer-events: none; animation: vsFlashAnim 0.5s 0.42s ease-out forwards; }
+/* 複数コートを縦に並べるラッパー */
+.vs-courts-wrap { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; padding: 12px 0; }
+.vs-court-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.4); letter-spacing: 2px; text-align: center; margin-bottom: 4px; }
+.vs-divider { width: 80%; height: 1px; background: rgba(255,255,255,0.12); }
+/* 1コート分の横並びレイアウト */
+.vs-row { display: flex; align-items: center; justify-content: center; width: 100%; padding: 0 12px; box-sizing: border-box; }
+/* 左右チームを完全に等幅にする */
+.vs-team-wrap {
+  flex: 1 1 0; min-width: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px;
+}
+.vs-team-wrap.left  { animation: vsSlideLeft  0.38s cubic-bezier(0.15,0,0,1) both; }
+.vs-team-wrap.right { animation: vsSlideRight 0.38s cubic-bezier(0.15,0,0,1) 0.05s both; }
+.vs-player-block { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; flex: 0 0 auto; }
+.vs-photo    { border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 3px solid rgba(255,215,0,0.9); box-shadow: 0 0 16px rgba(255,215,0,0.5), 0 0 32px rgba(255,100,0,0.2); }
+.vs-photo-ph { border-radius: 50%; background: #1e1e32; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 3px solid rgba(255,215,0,0.5); }
+.vs-name { font-weight: 900; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.9), 2px 2px 0 rgba(0,0,0,0.9); text-align: center; animation: vsNameIn 0.3s 0.18s ease-out both; white-space: nowrap; }
+.vs-lv   { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; color: white; white-space: nowrap; }
+.vs-center { width: 76px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.vs-vs {
+  font-size: 52px; font-weight: 900; line-height: 1; color: #FFD700; letter-spacing: -2px;
+  text-shadow: 0 0 8px #FF8C00, 0 0 24px #FF4500, 0 0 48px rgba(255,69,0,0.5), 3px 3px 0 #7a0000;
+  animation: vsBounce 0.52s 0.44s cubic-bezier(0.15,0,0,1) both;
+}
+/* 複数コートの場合はVSを小さく */
+.vs-vs.small { font-size: 34px; }
+.vs-hint { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,0.25); font-size: 12px; animation: vsFadeIn 0.6s 1.2s ease-out both; }
+/* カウントダウンバー */
+.vs-timer-bar { position: absolute; bottom: 0; left: 0; height: 3px; background: rgba(255,215,0,0.7); animation: vsTimerShrink 3s linear forwards; }
+.vs-anim-btn {
+  width: 100%; padding: 11px; font-size: 14px; font-weight: 700; margin-bottom: 10px;
+  background: linear-gradient(135deg, #1a1a2e 0%, #2d1b4e 100%);
+  color: #c8b8ff; border: 1.5px solid #534AB7; border-radius: 10px;
+  cursor: pointer; font-family: inherit; letter-spacing: 1px; -webkit-tap-highlight-color: transparent;
+}
+.vs-anim-btn:active { opacity: 0.7; }
+@keyframes vsSlideLeft  { from { transform: translateX(-60vw); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes vsSlideRight { from { transform: translateX(60vw);  opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes vsBounce { 0% { transform: scale(0) rotate(-18deg); opacity: 0; } 55% { transform: scale(1.4) rotate(5deg); opacity: 1; } 75% { transform: scale(0.9) rotate(-2deg); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes vsFlashAnim  { 0% { opacity: 0.55; } 100% { opacity: 0; } }
+@keyframes vsRaysSpin   { to { transform: rotate(360deg); } }
+@keyframes vsNameIn     { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes vsFadeIn     { from { opacity: 0; } to { opacity: 0.25; } }
+@keyframes vsTimerShrink { from { width: 100%; } to { width: 0%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">🎾 テニス組み分け</div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('members')">メンバー管理</button>
+    <button class="tab" onclick="showTab('match')">今日の試合</button>
+    <button class="tab" onclick="showTab('ranking')">ランキング</button>
+  </div>
+
+  <div class="section visible" id="tab-members">
+    <div class="input-row">
+      <input type="text" id="nameInput" placeholder="名前を入力" />
+      <select id="levelSelect">
+        <option value="上級">上級</option>
+        <option value="中級" selected>中級</option>
+        <option value="初級">初級</option>
+      </select>
+      <input type="number" id="scoreInput" min="1" max="100" value="50" />
+      <button class="add-btn" onclick="addMember()">+</button>
+    </div>
+    <div class="hint">※ 点数はレベル内での強さ（1〜100点）</div>
+    <div class="count-info" id="memberCount">登録メンバー 0人</div>
+    <div id="memberList"><div class="empty">メンバーを登録してください</div></div>
+    <div style="margin-top:16px;">
+      <button class="action-btn" onclick="exportData()" style="display:flex;align-items:center;justify-content:center;gap:8px;">
+        📤 データをコピーして保存
+      </button>
+      <button class="action-btn" onclick="showImport()" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;">
+        📥 保存データを読み込む
+      </button>
+      <div id="shareMsg" style="font-size:12px;color:#534AB7;text-align:center;margin-top:8px;min-height:18px;"></div>
+      <div id="importArea" style="display:none;margin-top:8px;">
+        <textarea id="importText" placeholder="ここにコピーしたデータを貼り付け" style="width:100%;height:80px;padding:10px;border:1px solid #d1d1d6;border-radius:10px;font-size:13px;font-family:inherit;resize:none;background:white;color:#1c1c1e;"></textarea>
+        <button class="action-btn primary" onclick="importData()" style="margin-top:6px;">読み込む</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="tab-ranking">
+    <div style="display:flex;border:1px solid #d1d1d6;border-radius:10px;overflow:hidden;margin-bottom:1.25rem;background:white;">
+      <button id="rtab-overall" style="flex:1;padding:10px;font-size:14px;cursor:pointer;border:none;font-family:inherit;background:#EEEDFE;color:#534AB7;font-weight:600;" onclick="showRankingTab('overall')">総合</button>
+      <button id="rtab-today" style="flex:1;padding:10px;font-size:14px;cursor:pointer;border:none;font-family:inherit;background:white;color:#8e8e93;" onclick="showRankingTab('today')">今日の試合</button>
+    </div>
+    <div id="rankingList"></div>
+    <div id="rankingTodayList" style="display:none;"></div>
+  </div>
+
+  <div class="section" id="tab-match">
+    <div class="count-row">
+      <div class="count-info" id="selectedCount">0人選択中（タップで参加・不参加）</div>
+      <button class="select-all-btn" id="selectAllBtn" onclick="toggleSelectAll()">全選択</button>
+    </div>
+    <div id="todayList"></div>
+    <div style="margin-top:1rem;">
+      <div class="section-label">コート数</div>
+      <div class="court-toggle">
+        <button class="toggle-btn active" id="btn-auto" onclick="setMode('auto')">自動</button>
+        <button class="toggle-btn" id="btn-1" onclick="setMode('1')">1コート</button>
+        <button class="toggle-btn" id="btn-2" onclick="setMode('2')">2コート</button>
+      </div>
+      <div class="section-label">組み分け方法</div>
+      <div class="mode-toggle">
+        <button class="mode-btn random" id="modeRandom" onclick="setMatchMode('random')">
+          🎲 完全ランダム
+          <span class="mode-sub">完全にランダムで決定</span>
+        </button>
+        <button class="mode-btn balance active" id="modeBalance" onclick="setMatchMode('balance')">
+          ⚖️ バランス
+          <span class="mode-sub">新鮮な組み合わせ優先</span>
+        </button>
+      </div>
+      <button class="action-btn primary" id="generateBtn" onclick="generateMatch(true)">組み分けする</button>
+      <div class="results" id="results"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const levelScore = { '上級': 3, '中級': 2, '初級': 1 };
+const DEFAULT_MEMBERS = [
+  { name: '花井',    level: '上級', score: 60, photo: 'characters/pikachu.png' },
+  { name: '朝日',    level: '上級', score: 50, photo: 'characters/charizard.png' },
+  { name: 'ともちん', level: '上級', score: 50, photo: 'characters/mewtwo.png' },
+  { name: 'なみ',    level: '中級', score: 50, photo: 'characters/eevee.png' },
+  { name: '坂井',    level: '上級', score: 50, photo: 'characters/snorlax.png' },
+  { name: 'さとし',  level: '中級', score: 50, photo: 'characters/gengar.png' },
+  { name: 'ゆみ',    level: '初級', score: 50, photo: 'characters/jigglypuff.png' },
+  { name: 'あかり',  level: '初級', score: 50, photo: 'characters/kumamon.png' },
+  { name: 'のの',    level: '中級', score: 50, photo: 'characters/lucario.png' },
+];
+
+let members = [], selected = new Set(), nextId = 0, courtMode = 'auto', matchMode = 'balance';
+let pendingPhotos = {};
+let courtTypes = []; // コートごとの試合形式 'doubles'|'singles'
+let currentRound = 0, matchHistory = [], courtResults = [];
+// 全試合通じてのペア履歴 key:"id1-id2" -> 回数
+let pairCount = {};
+
+function showRankingTab(tab){
+  document.getElementById('rtab-overall').style.background=tab==='overall'?'#EEEDFE':'white';
+  document.getElementById('rtab-overall').style.color=tab==='overall'?'#534AB7':'#8e8e93';
+  document.getElementById('rtab-overall').style.fontWeight=tab==='overall'?'600':'400';
+  document.getElementById('rtab-today').style.background=tab==='today'?'#EEEDFE':'white';
+  document.getElementById('rtab-today').style.color=tab==='today'?'#534AB7':'#8e8e93';
+  document.getElementById('rtab-today').style.fontWeight=tab==='today'?'600':'400';
+  document.getElementById('rankingList').style.display=tab==='overall'?'block':'none';
+  document.getElementById('rankingTodayList').style.display=tab==='today'?'block':'none';
+  if(tab==='today') renderTodayRanking();
+}
+
+function renderTodayRanking(){
+  const list=document.getElementById('rankingTodayList');
+  // 今日の試合の勝敗から得点変化を集計
+  if(!matchHistory.length){list.innerHTML='<div style="font-size:14px;color:#8e8e93;text-align:center;padding:2rem 0;">まだ試合がありません</div>';return;}
+  const deltaMap={}; // id -> {name, level, total}
+  matchHistory.forEach((round,ri)=>{
+    if(!round.changes)return;
+    Object.values(round.changes).forEach(changes=>{
+      changes.forEach(ch=>{
+        if(!deltaMap[ch.name]) deltaMap[ch.name]={name:ch.name,total:0};
+        deltaMap[ch.name].total+=ch.delta;
+      });
+    });
+  });
+  const entries=Object.values(deltaMap).sort((a,b)=>b.total-a.total);
+  if(!entries.length){list.innerHTML='<div style="font-size:14px;color:#8e8e93;text-align:center;padding:2rem 0;">まだ勝敗が入力されていません</div>';return;}
+  const medalColor={0:'#F0A500',1:'#999999',2:'#C07040'};
+  const maxAbs=Math.max(...entries.map(e=>Math.abs(e.total)))||1;
+  let html='<div style="font-size:12px;color:#888;margin-bottom:12px;">今日の試合での点数変動合計</div>';
+  entries.forEach((e,i)=>{
+    const col=medalColor[i]||'#bbb';
+    const isPlus=e.total>=0;
+    const barColor=isPlus?'#534AB7':'#D85A30';
+    const barW=Math.round((Math.abs(e.total)/maxAbs)*100);
+    const sign=isPlus?'＋':'';
+    const m=members.find(x=>x.name===e.name);
+    const lv=m?m.level:'';
+    const lvBg={'上級':'#EEEDFE','中級':'#E1F5EE','初級':'#FAEEDA'};
+    const lvFg={'上級':'#3C3489','中級':'#085041','初級':'#633806'};
+    const av=m&&m.photo?`<img src="${m.photo}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1.5px solid #d1d1d6;">`:`<div style="width:40px;height:40px;border-radius:50%;background:#e5e5ea;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">👤</div>`;
+    html+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#ffffff;border:1px solid #ddd;border-radius:12px;margin-bottom:8px;">
+      <div style="font-size:20px;font-weight:700;width:30px;text-align:center;flex-shrink:0;color:${col};">${i+1}</div>
+      ${av}
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span style="font-size:16px;font-weight:600;color:#111111;">${e.name}</span>
+          ${lv?`<span style="background:${lvBg[lv]};color:${lvFg[lv]};font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;">${lv}</span>`:''}
+        </div>
+        <div style="height:6px;background:#e0e0e0;border-radius:3px;overflow:hidden;">
+          <div style="height:6px;width:${barW}%;background:${barColor};border-radius:3px;"></div>
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="font-size:22px;font-weight:700;color:${isPlus?'#085041':'#993C1D'};line-height:1.2;">${sign}${e.total}<span style="font-size:13px;font-weight:400;color:#555;">点</span></div>
+      </div>
+    </div>`;
+  });
+  list.innerHTML=html;
+}
+
+function renderRanking(){
+  const list=document.getElementById('rankingList');
+  if(!members.length){list.innerHTML='<div class="empty">メンバーを登録してください</div>';return;}
+  const sorted=[...members].sort((a,b)=>totalScore(b)-totalScore(a));
+  const maxTS=totalScore(sorted[0])||1;
+  const levels=['上級','中級','初級'];
+  const medalColor={1:'#F0A500',2:'#999999',3:'#C07040'};
+  const levelBg={'上級':'#EEEDFE','中級':'#E1F5EE','初級':'#FAEEDA'};
+  const levelFg={'上級':'#3C3489','中級':'#085041','初級':'#633806'};
+  let html='';
+  let rank=1;
+  levels.forEach(lv=>{
+    const group=sorted.filter(m=>m.level===lv);
+    if(!group.length)return;
+    html+=`<div style="font-size:12px;font-weight:600;color:#555;margin:16px 0 8px 2px;display:flex;align-items:center;gap:8px;">
+      <span style="background:${levelBg[lv]};color:${levelFg[lv]};font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;">${lv}</span>
+      <span style="flex:1;height:1px;background:#ccc;display:block;"></span>
+    </div>`;
+    group.forEach((m,gi)=>{
+      const r=rank+gi;
+      const col=medalColor[r]||'#bbb';
+      const barW=Math.round((totalScore(m)/maxTS)*100);
+      const av=m.photo?`<img src="${m.photo}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1.5px solid #d1d1d6;">`:`<div style="width:40px;height:40px;border-radius:50%;background:#e5e5ea;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">👤</div>`;
+      html+=`<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#ffffff;border:1px solid #ddd;border-radius:12px;margin-bottom:8px;">
+        <div style="font-size:20px;font-weight:700;width:30px;text-align:center;flex-shrink:0;color:${col};">${r}</div>
+        ${av}
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:16px;font-weight:600;color:#111111;margin-bottom:6px;">${m.name}</div>
+          <div style="height:6px;background:#e0e0e0;border-radius:3px;overflow:hidden;">
+            <div style="height:6px;width:${barW}%;background:#534AB7;border-radius:3px;"></div>
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div style="font-size:22px;font-weight:700;color:#111111;line-height:1.2;">${m.score}<span style="font-size:13px;font-weight:400;color:#555555;">点</span></div>
+          <div style="font-size:11px;color:#777777;">${lv}</div>
+        </div>
+      </div>`;
+    });
+    rank+=group.length;
+  });
+  list.innerHTML=html;
+}
+
+function load() {
+  try {
+    const d = localStorage.getItem('tennis_data4');
+    if (d) { const p = JSON.parse(d); members=p.members||[]; nextId=p.nextId||0; pairCount=p.pairCount||{}; }
+    else {
+      members = DEFAULT_MEMBERS.map(m=>({id:nextId++,name:m.name,level:m.level,score:m.score,photo:m.photo}));
+      save();
+    }
+  } catch(e) {}
+  renderMembers(); renderToday();
+}
+function save() {
+  try { localStorage.setItem('tennis_data4', JSON.stringify({members,nextId,pairCount})); } catch(e) {}
+}
+function exportData(){
+  const data = JSON.stringify({members,nextId,pairCount});
+  const encoded = btoa(unescape(encodeURIComponent(data)));
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(encoded).then(()=>showShareMsg('✅ コピーしました！メモ帳などに貼り付けて保存してください')).catch(()=>fallbackCopy(encoded));
+  } else {
+    fallbackCopy(encoded);
+  }
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');
+  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{ document.execCommand('copy'); showShareMsg('✅ コピーしました！メモ帳などに貼り付けて保存してください'); }
+  catch(e){ showShareMsg('コピーできませんでした'); }
+  document.body.removeChild(ta);
+}
+function showImport(){
+  const area=document.getElementById('importArea');
+  area.style.display=area.style.display==='none'?'block':'none';
+}
+function importData(){
+  const text=document.getElementById('importText').value.trim();
+  if(!text){showShareMsg('❌ データを貼り付けてください');return;}
+  try{
+    const decoded=decodeURIComponent(escape(atob(text)));
+    const p=JSON.parse(decoded);
+    if(!p.members) throw new Error();
+    members=p.members; nextId=p.nextId||0; pairCount=p.pairCount||{};
+    save();
+    document.getElementById('importText').value='';
+    document.getElementById('importArea').style.display='none';
+    showShareMsg('✅ データを読み込みました！');
+    renderMembers(); renderToday();
+  }catch(e){
+    showShareMsg('❌ データが正しくありません');
+  }
+}
+function showShareMsg(msg){
+  const el=document.getElementById('shareMsg');
+  el.textContent=msg;
+  setTimeout(()=>el.textContent='',4000);
+}
+function handlePhotoChange(id, input){
+  const file=input.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    pendingPhotos[id]=e.target.result;
+    const prev=document.getElementById('photo-preview-'+id);
+    const ph=document.getElementById('photo-placeholder-'+id);
+    if(prev){prev.src=e.target.result;prev.style.display='block';}
+    if(ph) ph.style.display='none';
+  };
+  reader.readAsDataURL(file);
+}
+function clampScore(v){const n=parseInt(v,10);return isNaN(n)?50:Math.min(100,Math.max(1,n));}
+function totalScore(p){return levelScore[p.level]*100+p.score;}
+function pairKey(a,b){return [a.id,b.id].sort().join('-');}
+
+function showTab(tab){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['members','match','ranking'][i]===tab));
+  ['members','match','ranking'].forEach(id=>document.getElementById('tab-'+id).classList.toggle('visible',id===tab));
+  if(tab==='match')renderToday();
+  if(tab==='ranking')renderRanking();
+}
+
+function addMember(){
+  const ni=document.getElementById('nameInput');
+  const name=ni.value.trim(); if(!name){ni.focus();return;}
+  members.push({id:nextId++,name,level:document.getElementById('levelSelect').value,score:clampScore(document.getElementById('scoreInput').value)});
+  ni.value=''; document.getElementById('scoreInput').value=50; ni.focus(); save(); renderMembers();
+}
+document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')addMember();});
+
+function removeMember(id){members=members.filter(m=>m.id!==id);selected.delete(id);save();renderMembers();renderToday();}
+function toggleEdit(id){
+  const row=document.getElementById('edit-'+id);if(!row)return;
+  const open=row.classList.contains('open');
+  document.querySelectorAll('.edit-row.open').forEach(r=>r.classList.remove('open'));
+  if(!open)row.classList.add('open');
+}
+function saveEdit(id){
+  const m=members.find(m=>m.id===id);if(!m)return;
+  const nv=document.getElementById('edit-name-'+id).value.trim();
+  if(nv)m.name=nv;
+  m.level=document.getElementById('edit-level-'+id).value;
+  m.score=clampScore(document.getElementById('edit-score-'+id).value);
+  if(pendingPhotos[id]!==undefined){m.photo=pendingPhotos[id];delete pendingPhotos[id];}
+  document.getElementById('edit-'+id).classList.remove('open');
+  save();renderMembers();renderToday();
+}
+function toggleSelect(id){selected.has(id)?selected.delete(id):selected.add(id);renderToday();}
+function toggleSelectAll(){
+  const all=members.length>0&&members.every(m=>selected.has(m.id));
+  if(all)selected.clear();else members.forEach(m=>selected.add(m.id));renderToday();
+}
+
+function setMode(m){courtMode=m;['auto','1','2'].forEach(k=>document.getElementById('btn-'+k).classList.toggle('active',k===m));}
+
+function setMatchMode(m){
+  matchMode=m;
+  document.getElementById('modeRandom').classList.toggle('active',m==='random');
+  document.getElementById('modeBalance').classList.toggle('active',m==='balance');
+  const btn=document.getElementById('generateBtn');
+  btn.classList.toggle('random-mode',m==='random');
+}
+
+function renderMembers(){
+  document.getElementById('memberCount').textContent=`登録メンバー ${members.length}人`;
+  const list=document.getElementById('memberList');
+  if(!members.length){list.innerHTML='<div class="empty">メンバーを登録してください</div>';return;}
+  list.innerHTML=members.map(m=>{
+    const avatarHtml=m.photo
+      ?`<img class="avatar" src="${m.photo}" alt="${m.name}"/>`
+      :`<div class="avatar-placeholder">👤</div>`;
+    const previewHtml=m.photo
+      ?`<img id="photo-preview-${m.id}" class="avatar" src="${m.photo}" style="width:44px;height:44px;"/>`
+      :`<div id="photo-placeholder-${m.id}" class="avatar-placeholder" style="width:44px;height:44px;">👤</div>`;
+    return `
+    <div class="player-tag">
+      <div class="player-info">
+        ${avatarHtml}
+        <span>${m.name}</span>
+        <span class="badge badge-${m.level}">${m.level}</span>
+        <span class="score-badge">${m.score}点</span>
+      </div>
+      <div class="tag-actions">
+        <button class="edit-btn" onclick="toggleEdit(${m.id})">編集</button>
+        <button class="remove-btn" onclick="removeMember(${m.id})">×</button>
+      </div>
+    </div>
+    <div class="edit-row" id="edit-${m.id}">
+      <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${previewHtml}
+          <label class="photo-upload-label">📷 写真を変更<input type="file" accept="image/*" style="display:none;" onchange="handlePhotoChange(${m.id},this)"/></label>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="edit-name-${m.id}" value="${m.name}" placeholder="名前" style="flex:1;font-size:14px;padding:8px 10px;"/>
+          <select id="edit-level-${m.id}" style="font-size:13px;padding:8px 6px;width:76px;">
+            <option value="上級" ${m.level==='上級'?'selected':''}>上級</option>
+            <option value="中級" ${m.level==='中級'?'selected':''}>中級</option>
+            <option value="初級" ${m.level==='初級'?'selected':''}>初級</option>
+          </select>
+          <input type="number" id="edit-score-${m.id}" value="${m.score}" min="1" max="100" style="width:60px;font-size:13px;padding:8px 6px;"/>
+          <button class="save-btn" onclick="saveEdit(${m.id})">保存</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderToday(){
+  document.getElementById('selectedCount').textContent=`${selected.size}人選択中（タップで参加・不参加）`;
+  const allSel=members.length>0&&members.every(m=>selected.has(m.id));
+  document.getElementById('selectAllBtn').textContent=allSel?'全解除':'全選択';
+  const list=document.getElementById('todayList');
+  if(!members.length){list.innerHTML='<div class="empty">メンバータブで登録してください</div>';return;}
+  list.innerHTML=members.map(m=>{
+    const on=selected.has(m.id);
+    const avatarHtml=m.photo
+      ?`<img class="avatar" src="${m.photo}" alt="${m.name}"/>`
+      :`<div class="avatar-placeholder">👤</div>`;
+    return `<div class="player-tag" style="opacity:${on?1:0.4};cursor:pointer;" onclick="toggleSelect(${m.id})">
+      <div class="player-info">
+        <div class="check-circle ${on?'checked':''}">✓</div>
+        ${avatarHtml}
+        <span>${m.name}</span>
+        <span class="badge badge-${m.level}">${m.level}</span>
+        <span class="score-badge">${m.score}点</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---- ランダム組み分け（コートごとの形式対応）----
+function generateMixed(participants, types){
+  const pool=[...participants].sort(()=>Math.random()-0.5);
+  const courts=[],waiting=[];
+  for(let ci=0;ci<types.length;ci++){
+    const need=types[ci]==='singles'?2:4;
+    if(pool.length<need){break;}
+    const group=pool.splice(0,need);
+    if(types[ci]==='singles') courts.push([[group[0]],[group[1]]]);
+    else courts.push([[group[0],group[1]],[group[2],group[3]]]);
+  }
+  pool.forEach(p=>waiting.push(p));
+  return{courts,waiting};
+}
+
+// ---- バランス組み分け（コートごとの形式対応）----
+function scoreArrangement(teamA, teamB){
+  const all=[...teamA,...teamB];
+  let totalPairs=0;
+  all.forEach((p,i)=>all.forEach((q,j)=>{if(i<j)totalPairs+=(pairCount[pairKey(p,q)]||0);}));
+  const diff=Math.abs(teamA.reduce((s,p)=>s+totalScore(p),0)-teamB.reduce((s,p)=>s+totalScore(p),0));
+  return totalPairs*500+diff;
+}
+
+function generateMixedBalance(participants, types){
+  let remaining=[...participants].sort(()=>Math.random()-0.5);
+  const courts=[],waiting=[];
+
+  for(let ci=0;ci<types.length;ci++){
+    const isSingles=types[ci]==='singles';
+    const need=isSingles?2:4;
+    if(remaining.length<need) break;
+    const candidates=remaining;
+    let bestScore=Infinity,bestGroup=null,bestArrangement=null;
+
+    if(isSingles){
+      for(let a=0;a<candidates.length-1;a++){
+        for(let b=a+1;b<candidates.length;b++){
+          const s=scoreArrangement([candidates[a]],[candidates[b]]);
+          if(s<bestScore){bestScore=s;bestGroup=[candidates[a],candidates[b]];bestArrangement=[[candidates[a]],[candidates[b]]];}
+        }
+      }
+    } else {
+      for(let a=0;a<candidates.length-3;a++){
+        for(let b=a+1;b<candidates.length-2;b++){
+          for(let c=b+1;c<candidates.length-1;c++){
+            for(let d=c+1;d<candidates.length;d++){
+              const four=[candidates[a],candidates[b],candidates[c],candidates[d]];
+              const arrangements=[
+                [[four[0],four[1]],[four[2],four[3]]],
+                [[four[0],four[2]],[four[1],four[3]]],
+                [[four[0],four[3]],[four[1],four[2]]],
+              ];
+              for(const arr of arrangements){
+                const s=scoreArrangement(arr[0],arr[1]);
+                if(s<bestScore){bestScore=s;bestGroup=four;bestArrangement=arr;}
+              }
+            }
+          }
+        }
+      }
+    }
+    if(!bestGroup) break;
+    courts.push(bestArrangement);
+    const usedIds=new Set(bestGroup.map(p=>p.id));
+    remaining=remaining.filter(p=>!usedIds.has(p.id));
+  }
+  remaining.forEach(p=>waiting.push(p));
+  return{courts,waiting};
+}
+
+function getNumCourts(){ return courtMode==='1'?1:courtMode==='2'?2:null; }
+
+function generateMatch(isNew){
+  const participants=members.filter(m=>selected.has(m.id));
+  if(participants.length<2){document.getElementById('results').innerHTML='<div class="empty">2人以上選択してください</div>';return;}
+
+  // コートごとの試合形式を使う（前回引き継ぎ or デフォルトdoubles）
+  const numCourtsFixed=getNumCourts();
+  // まず仮のコート数を推定（後でcourtTypesに合わせて調整）
+  const maxCourts=numCourtsFixed||Math.floor(participants.length/4)||1;
+
+  if(isNew){currentRound=1;matchHistory=[];courtResults=[];courtTypes=Array(maxCourts).fill('doubles');}
+  else{currentRound++; while(courtTypes.length<maxCourts)courtTypes.push('doubles'); courtTypes=courtTypes.slice(0,maxCourts);}
+
+  // courtTypesに基づいて必要人数を計算
+  const needed=courtTypes.reduce((s,t)=>s+(t==='singles'?2:4),0);
+  if(participants.length<needed){
+    document.getElementById('results').innerHTML=`<div class="empty">選択中の形式には${needed}人必要です（現在${participants.length}人）</div>`;return;
+  }
+
+  const{courts,waiting}=matchMode==='random'
+    ?generateMixed(participants,courtTypes)
+    :generateMixedBalance(participants,courtTypes);
+
+  courts.forEach(court=>{
+    const all=[...court[0],...court[1]];
+    all.forEach((p,i)=>all.forEach((q,j)=>{if(i<j){const k=pairKey(p,q);pairCount[k]=(pairCount[k]||0)+1;}}));
+  });
+  save();
+
+  matchHistory.push({courts,waiting,mode:matchMode,courtTypes:[...courtTypes]});
+  courtResults.push(courts.map(()=>null));
+  renderResults();
+  showAllVsAnimation(matchHistory.length-1);
+}
+
+function toggleCourtType(ci){
+  courtTypes[ci]=courtTypes[ci]==='singles'?'doubles':'singles';
+  // 形式を変えたら同じラウンドを再生成
+  const roundIdx=matchHistory.length-1;
+  if(roundIdx>=0){
+    // 前のペア履歴を戻す
+    const oldCourts=matchHistory[roundIdx].courts;
+    oldCourts.forEach(court=>{
+      const all=[...court[0],...court[1]];
+      all.forEach((p,i)=>all.forEach((q,j)=>{if(i<j){const k=pairKey(p,q);pairCount[k]=Math.max(0,(pairCount[k]||1)-1);}}));
+    });
+    matchHistory.pop(); courtResults.pop(); currentRound--;
+  }
+  generateMatch(false);
+}
+
+const LEVELS = ['初級','中級','上級'];
+function levelUp(m){
+  const idx=LEVELS.indexOf(m.level);
+  if(idx<LEVELS.length-1){m.level=LEVELS[idx+1];m.score=30;return true;}
+  return false;
+}
+function levelDown(m){
+  const idx=LEVELS.indexOf(m.level);
+  if(idx>0){m.level=LEVELS[idx-1];m.score=70;return true;}
+  return false;
+}
+// スコアを加算してレベル昇降格を処理。変化メッセージを返す
+function applyScoreChange(memberId, delta){
+  const m=members.find(x=>x.id===memberId); if(!m)return null;
+  const prevLevel=m.level;
+  m.score+=delta;
+  let levelChange=null;
+  if(m.score>100){
+    if(levelUp(m)) levelChange='up';
+    else m.score=100;
+  } else if(m.score<1){
+    if(levelDown(m)) levelChange='down';
+    else m.score=1;
+  }
+  return {name:m.name,delta,prevLevel,newLevel:m.level,levelChange};
+}
+function revertScoreChange(memberId, delta){
+  const m=members.find(x=>x.id===memberId); if(!m)return;
+  // 昇降格を考慮して完全に元に戻す: 今のlevelをdelta反映前に戻す
+  m.score-=delta;
+  if(m.score>100){
+    const idx=LEVELS.indexOf(m.level);
+    if(idx>0){m.level=LEVELS[idx-1];m.score=m.score-100+70;}
+    else m.score=100;
+  } else if(m.score<1){
+    const idx=LEVELS.indexOf(m.level);
+    if(idx<LEVELS.length-1){m.level=LEVELS[idx+1];m.score=m.score+100-30;}
+    else m.score=1;
+  }
+}
+
+function calcDelta(myStr,oppStr,win){
+  const K=32,E=1/(1+Math.pow(10,(oppStr-myStr)/400)),S=win?1:0;
+  const raw=Math.round(K*(S-E));
+  const sign=raw>=0?1:-1;
+  return sign*Math.min(20,Math.max(3,Math.abs(raw)));
+}
+
+function applyResult(roundIdx,courtIdx,winner){
+  const prev=courtResults[roundIdx][courtIdx];
+  const round=matchHistory[roundIdx]; if(!round)return;
+  const court=round.courts[courtIdx];
+  const teamA=court[0],teamB=court[1];
+  const sA=teamA.reduce((s,p)=>s+totalScore(p),0);
+  const sB=teamB.reduce((s,p)=>s+totalScore(p),0);
+  if(prev&&prev!==winner)revertResult(teamA,teamB,sA,sB,prev);
+  courtResults[roundIdx][courtIdx]=winner;
+  if(winner==='draw'){save();renderMembers();renderResults();return;}
+  const winTeam=winner==='A'?teamA:teamB,loseTeam=winner==='A'?teamB:teamA;
+  const winStr=winner==='A'?sA:sB,loseStr=winner==='A'?sB:sA;
+  const changes=[];
+  winTeam.forEach(p=>{const d=calcDelta(winStr,loseStr,true);const r=applyScoreChange(p.id,d);if(r)changes.push(r);});
+  loseTeam.forEach(p=>{const d=calcDelta(loseStr,winStr,false);const r=applyScoreChange(p.id,d);if(r)changes.push(r);});
+  // 変化をroundに保存して表示に使う
+  round.changes=round.changes||{};
+  round.changes[courtIdx]=changes;
+  save();renderMembers();renderResults();
+}
+
+function revertResult(teamA,teamB,sA,sB,prev){
+  if(prev==='draw')return;
+  const winTeam=prev==='A'?teamA:teamB,loseTeam=prev==='A'?teamB:teamA;
+  const winStr=prev==='A'?sA:sB,loseStr=prev==='A'?sB:sA;
+  winTeam.forEach(p=>{const d=calcDelta(winStr,loseStr,true);revertScoreChange(p.id,d);});
+  loseTeam.forEach(p=>{const d=calcDelta(loseStr,winStr,false);revertScoreChange(p.id,d);});
+}
+
+function revertDelta(teamA,teamB,sA,sB,prev){ revertResult(teamA,teamB,sA,sB,prev); }
+
+function renderResults(){
+  const res=document.getElementById('results');
+  if(!matchHistory.length){res.innerHTML='';return;}
+  const roundIdx=matchHistory.length-1;
+  const round=matchHistory[roundIdx];
+  const{courts,waiting,mode,courtTypes:rCourtTypes}=round;
+  const isRandom=mode==='random';
+
+  let html=`<div class="round-header">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="round-label">${currentRound}試合目</span>
+      <span class="mode-label ${isRandom?'random':'balance'}">${isRandom?'🎲 ランダム':'⚖️ バランス'}</span>
+    </div>
+    <button class="next-btn ${isRandom?'random-mode':''}" onclick="generateMatch(false)">次の試合 →</button>
+  </div>
+  <button class="vs-anim-btn" onclick="showAllVsAnimation(${roundIdx})">⚡ アニメーション表示</button>`;
+
+  courts.forEach((court,ci)=>{
+    const tA=court[0].reduce((s,p)=>s+totalScore(p),0);
+    const tB=court[1].reduce((s,p)=>s+totalScore(p),0);
+    const diff=Math.abs(tA-tB);
+    const winner=courtResults[roundIdx][ci];
+    const clsA=winner==='A'?'win':winner?'lose':'';
+    const clsB=winner==='B'?'win':winner?'lose':'';
+    const clsDraw=winner==='draw'?'win':'';
+
+    let deltaHtml='';
+    if(winner&&winner!=='draw'){
+      const changes=(round.changes&&round.changes[ci])||[];
+      if(changes.length){
+        const lines=changes.map(c=>{
+          const sign=c.delta>0?'＋':'';
+          const levelTag=c.levelChange==='up'
+            ?` <span style="color:#534AB7;font-weight:700;">⬆ ${c.prevLevel}→${c.newLevel}</span>`
+            :c.levelChange==='down'
+            ?` <span style="color:#D85A30;font-weight:700;">⬇ ${c.prevLevel}→${c.newLevel}</span>`
+            :'';
+          const cls=c.delta>0?'delta-plus':'delta-minus';
+          return `<span class="${cls}">${c.name} ${sign}${c.delta}点${levelTag}</span>`;
+        });
+        deltaHtml=`<div class="delta-row">${lines.join('　')}</div>`;
+      }
+    }
+
+    html+=`<div class="court-card">
+      <div class="court-title" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>コート ${ci+1}　<span style="font-weight:400;color:#aeaeb2;">バランス: ${diff===0?'均等':'差'+diff}</span></span>
+        <span style="display:flex;gap:0;border:1px solid #d1d1d6;border-radius:8px;overflow:hidden;">
+          <button onclick="toggleCourtType(${ci})" style="padding:4px 10px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:inherit;background:${rCourtTypes[ci]==='doubles'?'#534AB7':'white'};color:${rCourtTypes[ci]==='doubles'?'white':'#8e8e93'};">ダブルス</button>
+          <button onclick="toggleCourtType(${ci})" style="padding:4px 10px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:inherit;background:${rCourtTypes[ci]==='singles'?'#534AB7':'white'};color:${rCourtTypes[ci]==='singles'?'white':'#8e8e93'};">シングルス</button>
+        </span>
+      </div>
+      <div class="teams">
+        <div class="team">${court[0].map(p=>{const av=p.photo?`<img style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid #d1d1d6;" src="${p.photo}"/>`:`<div style="width:28px;height:28px;border-radius:50%;background:#e5e5ea;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;">👤</div>`;return`<div class="team-player">${av}<span class="badge badge-${p.level}">${p.level[0]}</span>${p.name}</div>`;}).join('')}</div>
+        <div class="vs">vs</div>
+        <div class="team" style="align-items:flex-end">${court[1].map(p=>{const av=p.photo?`<img style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid #d1d1d6;" src="${p.photo}"/>`:`<div style="width:28px;height:28px;border-radius:50%;background:#e5e5ea;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;">👤</div>`;return`<div class="team-player">${p.name}<span class="badge badge-${p.level}">${p.level[0]}</span>${av}</div>`;}).join('')}</div>
+      </div>
+      <div class="result-btns">
+        <button class="result-btn ${clsA}" onclick="applyResult(${roundIdx},${ci},'A')">← 左チーム勝ち</button>
+        <button class="result-btn ${clsDraw}" onclick="applyResult(${roundIdx},${ci},'draw')" style="flex:0.6;font-size:12px;">引分</button>
+        <button class="result-btn ${clsB}" onclick="applyResult(${roundIdx},${ci},'B')">右チーム勝ち →</button>
+      </div>
+      ${deltaHtml}
+    </div>`;
+  });
+
+  if(waiting.length)html+=`<div class="wait-card">待機: ${waiting.map(p=>`${p.name}（${p.level}）`).join('、')}</div>`;
+  res.innerHTML=html;
+}
+
+function buildVsHTML(courts) {
+  const lvBg = {'上級':'#534AB7','中級':'#085041','初級':'#8B4A00'};
+  const multi = courts.length > 1;
+
+  function playerBlock(p, photoSize, fontSize, emojSize) {
+    const photo = p.photo
+      ? `<img class="vs-photo" src="${p.photo}" style="width:${photoSize}px;height:${photoSize}px;">`
+      : `<div class="vs-photo-ph" style="width:${photoSize}px;height:${photoSize}px;font-size:${emojSize}px;">👤</div>`;
+    return `<div class="vs-player-block">
+      ${photo}
+      <div class="vs-name" style="font-size:${fontSize}px;">${p.name}</div>
+      <span class="vs-lv" style="background:${lvBg[p.level]||'#333'};">${p.level}</span>
+    </div>`;
+  }
+
+  let rows = '';
+  courts.forEach((court, ci) => {
+    const teamA = court[0], teamB = court[1];
+    const isSingles = teamA.length === 1;
+    const photoSize = multi ? (isSingles ? 80 : 64) : (isSingles ? 130 : 90);
+    const fontSize  = multi ? (isSingles ? 15 : 13) : (isSingles ? 22  : 16);
+    const emojSize  = multi ? (isSingles ? 32 : 26) : (isSingles ? 52  : 36);
+    const vsClass   = multi ? 'vs-vs small' : 'vs-vs';
+
+    const divider = (ci > 0) ? '<div class="vs-divider"></div>' : '';
+    const label   = multi ? `<div class="vs-court-label">COURT ${ci+1}</div>` : '';
+    rows += `${divider}
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;">
+        ${label}
+        <div class="vs-row">
+          <div class="vs-team-wrap left">${teamA.map(p=>playerBlock(p,photoSize,fontSize,emojSize)).join('')}</div>
+          <div class="vs-center"><div class="${vsClass}">VS</div></div>
+          <div class="vs-team-wrap right">${teamB.map(p=>playerBlock(p,photoSize,fontSize,emojSize)).join('')}</div>
+        </div>
+      </div>`;
+  });
+
+  return `
+    <div class="vs-rays"></div>
+    <div class="vs-split-left"></div><div class="vs-split-right"></div>
+    <div class="vs-flash"></div>
+    <div class="vs-courts-wrap">${rows}</div>
+    <div class="vs-hint">タップして閉じる</div>`;
+}
+
+function showVsAnimation(roundIdx, ci) {
+  const round = matchHistory[roundIdx]; if (!round) return;
+  _openVsOverlay([round.courts[ci]]);
+}
+
+function showAllVsAnimation(roundIdx) {
+  const round = matchHistory[roundIdx]; if (!round) return;
+  _openVsOverlay(round.courts);
+}
+
+function _openVsOverlay(courts) {
+  const ol = document.getElementById('vsOverlay');
+  ol.innerHTML = buildVsHTML(courts);
+  ol.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeVsOverlay() {
+  document.getElementById('vsOverlay').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+load();
+</script>
+<div id="vsOverlay" onclick="closeVsOverlay()"></div>
+</body>
+</html>
